@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Custom Dino Runner</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        h1 {
+            margin-bottom: 15px;
+            font-size: 24px;
+            color: #a6e3a1;
+            text-align: center;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            background: #f7f7f7;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 3px solid #313244;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 280px;
+            background-color: #ffffff;
+            cursor: pointer;
+        }
+
+        .hud {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #11111b;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            pointer-events: none;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #f38ba8;
+        }
+
+        .overlay p {
+            font-size: 15px;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+        }
+
+        .btn {
+            background: #a6e3a1;
+            color: #11111b;
+            border: none;
+            padding: 12px 28px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .btn:hover {
+            background: #94e2d5;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 12px;
+        }
+
+        .mob-btn {
+            flex: 1;
+            background: #45475a;
+            color: #cdd6f4;
+            border: 2px solid #585b70;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .mob-btn:active {
+            background: #89b4fa;
+            color: #11111b;
+        }
+
+        .controls-panel {
+            width: 100%;
+            max-width: 800px;
+            background: #313244;
+            margin-top: 15px;
+            padding: 16px;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .upload-card {
+            background: #181825;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border: 1px solid #45475a;
+        }
+
+        .upload-card span {
+            font-size: 12px;
+            font-weight: 600;
+            color: #bac2de;
+            text-align: center;
+        }
+
+        .preview-box {
+            width: 52px;
+            height: 52px;
+            background: #ffffff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px dashed #585b70;
+            font-size: 24px;
+        }
+
+        .preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            background: #89b4fa;
+            color: #11111b;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            width: 100%;
+        }
+
+        .file-label:hover {
+            background: #74c7ec;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 26px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .reset-btn {
+            background: #f38ba8;
+            color: #11111b;
+            border: none;
+            padding: 8px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .hint {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #a6adc8;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🦖 Custom Runner</h1>
+
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="800" height="280"></canvas>
+        <div class="hud">
+            HI <span id="highScore">00000</span> | <span id="score">00000</span>
+        </div>
+
+        <div id="overlay" class="overlay">
+            <h2 id="overlayTitle">ГОТОВ К ЗАБЕГУ?</h2>
+            <p id="overlayDesc">Прыжок: ПРОБЕЛ / ВВЕРХ | Пригнуться: ВНИЗ</p>
+            <button id="startBtn" class="btn">ИГРАТЬ</button>
+        </div>
+    </div>
+
+    <div class="mobile-controls">
+        <button id="mobJumpBtn" class="mob-btn">⬆️ ПРЫЖОК</button>
+        <button id="mobDuckBtn" class="mob-btn">⬇️ ПРИГНУТЬСЯ</button>
+    </div>
+
+    <div class="controls-panel">
+        <div class="upload-card">
+            <span>Персонаж</span>
+            <div class="preview-box" id="playerPreview">🦖</div>
+            <label class="file-label">
+                Фото героя
+                <input type="file" id="playerInput" accept="image/*">
+            </label>
+        </div>
+
+        <div class="upload-card">
+            <span>Кактус (Земля)</span>
+            <div class="preview-box" id="obstaclePreview">🌵</div>
+            <label class="file-label">
+                Фото врага
+                <input type="file" id="obstacleInput" accept="image/*">
+            </label>
+        </div>
+
+        <div class="upload-card">
+            <span>Птица (Воздух)</span>
+            <div class="preview-box" id="birdPreview">🦅</div>
+            <label class="file-label">
+                Фото птицы
+                <input type="file" id="birdInput" accept="image/*">
+            </label>
+        </div>
+
+        <div class="upload-card">
+            <span>Задний фон</span>
+            <div class="preview-box" id="bgPreview">🖼️</div>
+            <label class="file-label">
+                Фото фона
+                <input type="file" id="bgInput" accept="image/*">
+            </label>
+            <input type="color" id="bgColorInput" value="#e0f2fe" title="Цвет неба/фона">
+        </div>
+
+        <div class="upload-card">
+            <span>Трава / Земля</span>
+            <div class="preview-box" id="groundPreview">🌱</div>
+            <label class="file-label">
+                Фото травы
+                <input type="file" id="groundInput" accept="image/*">
+            </label>
+            <input type="color" id="groundColorInput" value="#4ade80" title="Цвет травы/земли">
+        </div>
+
+        <div class="upload-card">
+            <span>Сброс</span>
+            <p style="font-size: 11px; color: #a6adc8; text-align: center;">Вернуть стандартный вид</p>
+            <button id="resetBtn" class="reset-btn">Сбросить всё</button>
+        </div>
+    </div>
+
+    <div class="hint">Небо и трава движутся с разной скоростью для объёмного эффекта!</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+
+        const playerInput = document.getElementById('playerInput');
+        const obstacleInput = document.getElementById('obstacleInput');
+        const birdInput = document.getElementById('birdInput');
+        const bgInput = document.getElementById('bgInput');
+        const bgColorInput = document.getElementById('bgColorInput');
+        const groundInput = document.getElementById('groundInput');
+        const groundColorInput = document.getElementById('groundColorInput');
+
+        const playerPreview = document.getElementById('playerPreview');
+        const obstaclePreview = document.getElementById('obstaclePreview');
+        const birdPreview = document.getElementById('birdPreview');
+        const bgPreview = document.getElementById('bgPreview');
+        const groundPreview = document.getElementById('groundPreview');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const mobJumpBtn = document.getElementById('mobJumpBtn');
+        const mobDuckBtn = document.getElementById('mobDuckBtn');
+
+        // Игровые переменные
+        let isPlaying = false;
+        let animationId;
+        let score = 0;
+        let highScore = localStorage.getItem('customDinoHighScore') || 0;
+        let gameSpeed = 6.5;
+        let frameCount = 0;
+        let nextObstacleFrame = 80;
+
+        const groundY = 236;
+        const groundHeight = canvas.height - groundY; // 44px полоса травы/земли
+
+        // Пользовательские изображения и цвета
+        let customPlayerImg = null;
+        let customObstacleImg = null;
+        let customBirdImg = null;
+        let customBgImg = null;
+        let customGroundImg = null;
+
+        let customBgColor = localStorage.getItem('customDinoBgColor') || '#e0f2fe';
+        let customGroundColor = localStorage.getItem('customDinoGroundColor') || '#4ade80';
+
+        let bgX = 0;
+        let groundX = 0;
+
+        bgColorInput.value = customBgColor;
+        groundColorInput.value = customGroundColor;
+
+        // Объект игрока
+        const player = {
+            x: 60,
+            y: groundY - 54,
+            normalWidth: 54,
+            normalHeight: 54,
+            duckWidth: 64,
+            duckHeight: 30,
+            width: 54,
+            height: 54,
+            dy: 0,
+            jumpForce: 13.5,
+            gravity: 0.68,
+            grounded: true,
+            isDucking: false,
+
+            jump() {
+                if (this.grounded) {
+                    this.isDucking = false;
+                    this.width = this.normalWidth;
+                    this.height = this.normalHeight;
+                    this.dy = -this.jumpForce;
+                    this.grounded = false;
+                }
+            },
+
+            setDuck(state) {
+                if (state && !this.grounded) {
+                    this.dy += 1.5;
+                }
+                if (this.grounded) {
+                    this.isDucking = state;
+                    if (state) {
+                        this.width = this.duckWidth;
+                        this.height = this.duckHeight;
+                        this.y = groundY - this.duckHeight;
+                    } else {
+                        this.width = this.normalWidth;
+                        this.height = this.normalHeight;
+                        this.y = groundY - this.normalHeight;
+                    }
+                } else {
+                    this.isDucking = false;
+                }
+            },
+
+            update() {
+                this.dy += this.gravity;
+                this.y += this.dy;
+
+                if (this.y + this.height >= groundY) {
+                    this.y = groundY - this.height;
+                    this.dy = 0;
+                    this.grounded = true;
+                }
+            },
+
+            draw() {
+                if (customPlayerImg) {
+                    ctx.drawImage(customPlayerImg, this.x, this.y, this.width, this.height);
+                } else {
+                    ctx.fillStyle = '#334155';
+                    if (this.isDucking) {
+                        ctx.fillRect(this.x, this.y + 6, 42, 18);
+                        ctx.fillRect(this.x + 38, this.y + 4, 24, 16);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(this.x + 48, this.y + 8, 4, 4);
+                        ctx.fillStyle = '#334155';
+                        if (Math.floor(frameCount / 6) % 2 === 0) {
+                            ctx.fillRect(this.x + 12, this.y + 24, 6, 6);
+                            ctx.fillRect(this.x + 26, this.y + 24, 6, 4);
+                        } else {
+                            ctx.fillRect(this.x + 12, this.y + 24, 6, 4);
+                            ctx.fillRect(this.x + 26, this.y + 24, 6, 6);
+                        }
+                    } else {
+                        ctx.fillRect(this.x + 15, this.y, 28, 22);
+                        ctx.fillRect(this.x + 8, this.y + 18, 24, 24);
+                        ctx.fillRect(this.x, this.y + 22, 10, 12);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(this.x + 22, this.y + 5, 4, 4);
+                        ctx.fillStyle = '#334155';
+                        if (!this.grounded || Math.floor(frameCount / 6) % 2 === 0) {
+                            ctx.fillRect(this.x + 12, this.y + 42, 6, 12);
+                            ctx.fillRect(this.x + 24, this.y + 42, 6, 8);
+                        } else {
+                            ctx.fillRect(this.x + 12, this.y + 42, 6, 8);
+                            ctx.fillRect(this.x + 24, this.y + 42, 6, 12);
+                        }
+                    }
+                }
+            }
+        };
+
+        let obstacles = [];
+
+        class Obstacle {
+            constructor(type) {
+                this.type = type;
+                this.x = canvas.width;
+
+                if (this.type === 'flying') {
+                    this.width = 50;
+                    this.height = 38;
+                    const heights = [
+                        groundY - 40,
+                        groundY - 72,
+                        groundY - 105
+                    ];
+                    this.y = heights[Math.floor(Math.random() * heights.length)];
+                    this.speedBonus = 1.2;
+                } else {
+                    this.width = customObstacleImg ? 46 : 30 + Math.random() * 18;
+                    this.height = customObstacleImg ? 52 : 44 + Math.random() * 16;
+                    this.y = groundY - this.height;
+                    this.speedBonus = 0;
+                }
+            }
+
+            update() {
+                this.x -= (gameSpeed + this.speedBonus);
+            }
+
+            draw() {
+                if (this.type === 'flying') {
+                    if (customBirdImg) {
+                        ctx.drawImage(customBirdImg, this.x, this.y, this.width, this.height);
+                    } else {
+                        ctx.fillStyle = '#dc2626';
+                        ctx.fillRect(this.x + 12, this.y + 16, 26, 10);
+                        ctx.fillRect(this.x, this.y + 18, 14, 6);
+                        if (Math.floor(frameCount / 8) % 2 === 0) {
+                            ctx.fillRect(this.x + 18, this.y + 2, 12, 14);
+                        } else {
+                            ctx.fillRect(this.x + 18, this.y + 24, 12, 12);
+                        }
+                    }
+                } else {
+                    if (customObstacleImg) {
+                        ctx.drawImage(customObstacleImg, this.x, this.y, this.width, this.height);
+                    } else {
+                        ctx.fillStyle = '#15803d';
+                        const stemW = this.width * 0.4;
+                        const stemX = this.x + (this.width - stemW) / 2;
+                        ctx.fillRect(stemX, this.y, stemW, this.height);
+                        ctx.fillRect(this.x, this.y + this.height * 0.3, this.width, this.height * 0.18);
+                        ctx.fillRect(this.x, this.y + this.height * 0.15, stemW * 0.7, this.height * 0.25);
+                        ctx.fillRect(this.x + this.width - stemW * 0.7, this.y + this.height * 0.2, stemW * 0.7, this.height * 0.2);
+                    }
+                }
+            }
+        }
+
+        // Декоративные травинки на земле (если не загружена текстура травы)
+        let grassBlades = [];
+        for (let i = 0; i < 35; i++) {
+            grassBlades.push({
+                x: Math.random() * canvas.width,
+                y: groundY + 4 + Math.random() * 28,
+                w: 3 + Math.random() * 8,
+                h: 3 + Math.random() * 5
+            });
+        }
+
+        function drawBackground(move) {
+            ctx.fillStyle = customBgColor;
+            ctx.fillRect(0, 0, canvas.width, groundY);
+
+            if (customBgImg) {
+                const scale = groundY / customBgImg.height;
+                const drawW = customBgImg.width * scale;
+                const drawH = groundY;
+
+                if (move) {
+                    bgX -= gameSpeed * 0.3;
+                    if (bgX <= -drawW) {
+                        bgX += drawW;
+                    }
+                }
+
+                let currentX = bgX;
+                while (currentX < canvas.width) {
+                    ctx.drawImage(customBgImg, currentX, 0, drawW, drawH);
+                    currentX += drawW;
+                }
+            }
+        }
+
+        function drawGround(move) {
+            if (customGroundImg) {
+                // Отрисовка загруженной текстуры травы/дороги со скоростью бега
+                const scale = groundHeight / customGroundImg.height;
+                const drawW = Math.max(20, customGroundImg.width * scale);
+
+                if (move) {
+                    groundX -= gameSpeed;
+                    if (groundX <= -drawW) {
+                        groundX += drawW;
+                    }
+                }
+
+                let currentX = groundX;
+                while (currentX < canvas.width) {
+                    ctx.drawImage(customGroundImg, currentX, groundY, drawW, groundHeight);
+                    currentX += drawW;
+                }
+            } else {
+                // Заливка выбранным цветом травы/земли
+                ctx.fillStyle = customGroundColor;
+                ctx.fillRect(0, groundY, canvas.width, groundHeight);
+
+                // Верхняя кромка травы (чуть темнее основного цвета)
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                ctx.fillRect(0, groundY, canvas.width, 5);
+
+                // Движущиеся травинки и текстура
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+                grassBlades.forEach(blade => {
+                    if (move) {
+                        blade.x -= gameSpeed;
+                        if (blade.x + blade.w < 0) {
+                            blade.x = canvas.width + Math.random() * 40;
+                        }
+                    }
+                    ctx.fillRect(blade.x, blade.y, blade.w, blade.h);
+                });
+            }
+
+            // Чёткая линия горизонта
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.stroke();
+        }
+
+        function updateScoreDisplay() {
+            scoreEl.textContent = String(Math.floor(score)).padStart(5, '0');
+            highScoreEl.textContent = String(Math.floor(highScore)).padStart(5, '0');
+        }
+
+        function checkCollision(p, o) {
+            const pad = 8;
+            return (
+                p.x + pad < o.x + o.width - pad &&
+                p.x + p.width - pad > o.x + pad &&
+                p.y + pad < o.y + o.height - pad &&
+                p.y + p.height - pad > o.y + pad
+            );
+        }
+
+        function resetGame() {
+            score = 0;
+            gameSpeed = 6.5;
+            obstacles = [];
+            frameCount = 0;
+            nextObstacleFrame = 60;
+            bgX = 0;
+            groundX = 0;
+            player.isDucking = false;
+            player.width = player.normalWidth;
+            player.height = player.normalHeight;
+            player.y = groundY - player.height;
+            player.dy = 0;
+            player.grounded = true;
+            isPlaying = true;
+            overlay.classList.add('hidden');
+            updateScoreDisplay();
+            gameLoop();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+            if (score > highScore) {
+                highScore = Math.floor(score);
+                localStorage.setItem('customDinoHighScore', highScore);
+                updateScoreDisplay();
+            }
+            overlayTitle.textContent = 'ИГРА ОКОНЧЕНА!';
+            overlayDesc.textContent = `Ваш счёт: ${Math.floor(score)}`;
+            startBtn.textContent = 'ИГРАТЬ СНОВА';
+            overlay.classList.remove('hidden');
+        }
+
+        function gameLoop() {
+            if (!isPlaying) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBackground(true);
+            drawGround(true);
+
+            player.update();
+            player.draw();
+
+            frameCount++;
+            if (frameCount >= nextObstacleFrame) {
+                const canSpawnFlying = score >= 150;
+                const type = (canSpawnFlying && Math.random() < 0.35) ? 'flying' : 'ground';
+                obstacles.push(new Obstacle(type));
+
+                const minGap = Math.max(52, 100 - gameSpeed * 3);
+                const maxGap = Math.max(90, 155 - gameSpeed * 3);
+                nextObstacleFrame = frameCount + Math.floor(minGap + Math.random() * (maxGap - minGap));
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.update();
+                obs.draw();
+
+                if (checkCollision(player, obs)) {
+                    gameOver();
+                    return;
+                }
+
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            score += 0.15;
+            gameSpeed += 0.0015;
+            updateScoreDisplay();
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // Загрузка изображений со сжатием
+        function handleImageUpload(file, type) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const tempCanvas = document.createElement('canvas');
+                    let w = img.width;
+                    let h = img.height;
+
+                    if (type === 'bg') {
+                        if (h > 240) { w *= 240 / h; h = 240; }
+                        if (w > 800) { h *= 800 / w; w = 800; }
+                    } else if (type === 'ground') {
+                        if (h > 64) { w *= 64 / h; h = 64; }
+                        if (w > 400) { h *= 400 / w; w = 400; }
+                    } else {
+                        const maxSize = 120;
+                        if (w > h) {
+                            if (w > maxSize) { h *= maxSize / w; w = maxSize; }
+                        } else {
+                            if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+                        }
+                    }
+
+                    tempCanvas.width = w;
+                    tempCanvas.height = h;
+                    const tCtx = tempCanvas.getContext('2d');
+                    tCtx.drawImage(img, 0, 0, w, h);
+
+                    const mimeType = (type === 'bg' || type === 'ground') ? 'image/jpeg' : 'image/png';
+                    const dataUrl = tempCanvas.toDataURL(mimeType, 0.85);
+
+                    const finalImg = new Image();
+                    finalImg.src = dataUrl;
+                    finalImg.onload = () => {
+                        if (type === 'player') {
+                            customPlayerImg = finalImg;
+                            playerPreview.innerHTML = `<img src="${dataUrl}" alt="Player">`;
+                            localStorage.setItem('customDinoPlayer', dataUrl);
+                        } else if (type === 'obstacle') {
+                            customObstacleImg = finalImg;
+                            obstaclePreview.innerHTML = `<img src="${dataUrl}" alt="Obstacle">`;
+                            localStorage.setItem('customDinoObstacle', dataUrl);
+                        } else if (type === 'bird') {
+                            customBirdImg = finalImg;
+                            birdPreview.innerHTML = `<img src="${dataUrl}" alt="Bird">`;
+                            localStorage.setItem('customDinoBird', dataUrl);
+                        } else if (type === 'bg') {
+                            customBgImg = finalImg;
+                            bgX = 0;
+                            bgPreview.innerHTML = `<img src="${dataUrl}" alt="Background">`;
+                            localStorage.setItem('customDinoBg', dataUrl);
+                        } else if (type === 'ground') {
+                            customGroundImg = finalImg;
+                            groundX = 0;
+                            groundPreview.innerHTML = `<img src="${dataUrl}" alt="Ground">`;
+                            localStorage.setItem('customDinoGround', dataUrl);
+                        }
+                        if (!isPlaying) drawInitialScene();
+                    };
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        playerInput.addEventListener('change', (e) => handleImageUpload(e.target.files[0], 'player'));
+        obstacleInput.addEventListener('change', (e) => handleImageUpload(e.target.files[0], 'obstacle'));
+        birdInput.addEventListener('change', (e) => handleImageUpload(e.target.files[0], 'bird'));
+        bgInput.addEventListener('change', (e) => handleImageUpload(e.target.files[0], 'bg'));
+        groundInput.addEventListener('change', (e) => handleImageUpload(e.target.files[0], 'ground'));
+
+        bgColorInput.addEventListener('input', (e) => {
+            customBgColor = e.target.value;
+            customBgImg = null;
+            bgPreview.innerHTML = '🎨';
+            bgPreview.style.backgroundColor = customBgColor;
+            localStorage.removeItem('customDinoBg');
+            localStorage.setItem('customDinoBgColor', customBgColor);
+            if (!isPlaying) drawInitialScene();
+        });
+
+        groundColorInput.addEventListener('input', (e) => {
+            customGroundColor = e.target.value;
+            customGroundImg = null;
+            groundPreview.innerHTML = '🌱';
+            groundPreview.style.backgroundColor = customGroundColor;
+            localStorage.removeItem('customDinoGround');
+            localStorage.setItem('customDinoGroundColor', customGroundColor);
+            if (!isPlaying) drawInitialScene();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            customPlayerImg = null;
+            customObstacleImg = null;
+            customBirdImg = null;
+            customBgImg = null;
+            customGroundImg = null;
+
+            customBgColor = '#e0f2fe';
+            customGroundColor = '#4ade80';
+            bgColorInput.value = customBgColor;
+            groundColorInput.value = customGroundColor;
+
+            bgPreview.style.backgroundColor = customBgColor;
+            groundPreview.style.backgroundColor = customGroundColor;
+
+            localStorage.removeItem('customDinoPlayer');
+            localStorage.removeItem('customDinoObstacle');
+            localStorage.removeItem('customDinoBird');
+            localStorage.removeItem('customDinoBg');
+            localStorage.removeItem('customDinoGround');
+            localStorage.removeItem('customDinoBgColor');
+            localStorage.removeItem('customDinoGroundColor');
+
+            playerPreview.innerHTML = '🦖';
+            obstaclePreview.innerHTML = '🌵';
+            birdPreview.innerHTML = '🦅';
+            bgPreview.innerHTML = '🖼️';
+            groundPreview.innerHTML = '🌱';
+            if (!isPlaying) drawInitialScene();
+        });
+
+        function loadSavedImages() {
+            const savedPlayer = localStorage.getItem('customDinoPlayer');
+            const savedObstacle = localStorage.getItem('customDinoObstacle');
+            const savedBird = localStorage.getItem('customDinoBird');
+            const savedBg = localStorage.getItem('customDinoBg');
+            const savedGround = localStorage.getItem('customDinoGround');
+
+            if (savedPlayer) {
+                const img = new Image();
+                img.src = savedPlayer;
+                img.onload = () => {
+                    customPlayerImg = img;
+                    playerPreview.innerHTML = `<img src="${savedPlayer}" alt="Player">`;
+                    drawInitialScene();
+                };
+            }
+
+            if (savedObstacle) {
+                const img = new Image();
+                img.src = savedObstacle;
+                img.onload = () => {
+                    customObstacleImg = img;
+                    obstaclePreview.innerHTML = `<img src="${savedObstacle}" alt="Obstacle">`;
+                    drawInitialScene();
+                };
+            }
+
+            if (savedBird) {
+                const img = new Image();
+                img.src = savedBird;
+                img.onload = () => {
+                    customBirdImg = img;
+                    birdPreview.innerHTML = `<img src="${savedBird}" alt="Bird">`;
+                    drawInitialScene();
+                };
+            }
+
+            if (savedBg) {
+                const img = new Image();
+                img.src = savedBg;
+                img.onload = () => {
+                    customBgImg = img;
+                    bgPreview.innerHTML = `<img src="${savedBg}" alt="Background">`;
+                    drawInitialScene();
+                };
+            } else {
+                bgPreview.style.backgroundColor = customBgColor;
+            }
+
+            if (savedGround) {
+                const img = new Image();
+                img.src = savedGround;
+                img.onload = () => {
+                    customGroundImg = img;
+                    groundPreview.innerHTML = `<img src="${savedGround}" alt="Ground">`;
+                    drawInitialScene();
+                };
+            } else {
+                groundPreview.style.backgroundColor = customGroundColor;
+            }
+        }
+
+        function drawInitialScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground(false);
+            drawGround(false);
+            player.draw();
+        }
+
+        // Управление с клавиатуры
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                if (e.target === startBtn || e.target.closest('.controls-panel')) return;
+                e.preventDefault();
+                if (isPlaying) player.jump();
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                if (isPlaying) player.setDuck(true);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                player.setDuck(false);
+            }
+        });
+
+        // Клик по экрану игры — прыжок
+        canvas.addEventListener('mousedown', () => {
+            if (isPlaying) player.jump();
+        });
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (isPlaying) player.jump();
+        }, { passive: false });
+
+        // Мобильные кнопки управления
+        mobJumpBtn.addEventListener('mousedown', () => { if (isPlaying) player.jump(); });
+        mobJumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (isPlaying) player.jump(); });
+
+        mobDuckBtn.addEventListener('mousedown', () => { if (isPlaying) player.setDuck(true); });
+        mobDuckBtn.addEventListener('mouseup', () => { player.setDuck(false); });
+        mobDuckBtn.addEventListener('mouseleave', () => { player.setDuck(false); });
+        mobDuckBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (isPlaying) player.setDuck(true); });
+        mobDuckBtn.addEventListener('touchend', (e) => { e.preventDefault(); player.setDuck(false); });
+
+        startBtn.addEventListener('click', resetGame);
+
+        updateScoreDisplay();
+        loadSavedImages();
+        drawInitialScene();
+    </script>
+</body>
+</html>
